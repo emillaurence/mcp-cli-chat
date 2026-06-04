@@ -92,15 +92,11 @@ class ToolManager:
                     if tool_output and tool_output.isError
                     else "success",
                 )
-            except Exception as e:
-                error_message = f"Error executing tool '{tool_name}': {e}"
-                print(error_message)
+            except Exception:
                 tool_result_part = cls._build_tool_result_part(
                     tool_use_id,
-                    json.dumps({"error": error_message}),
-                    "error"
-                    if tool_output and tool_output.isError
-                    else "success",
+                    json.dumps({"error": f"Tool '{tool_name}' failed to execute."}),
+                    "error",
                 )
 
             tool_result_blocks.append(tool_result_part)

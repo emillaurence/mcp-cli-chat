@@ -203,6 +203,10 @@ class CliApp:
                 if not user_input.strip():
                     continue
 
+                if len(user_input) > 100_000:
+                    print("Error: Input too long. Please limit your message to 100,000 characters.")
+                    continue
+
                 response = await self.agent.run(user_input)
                 print(f"\nResponse:\n{response}")
 
