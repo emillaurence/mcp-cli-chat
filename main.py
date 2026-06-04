@@ -1,11 +1,12 @@
 import asyncio
-import sys
 import os
+import sys
 from dotenv import load_dotenv
 from contextlib import AsyncExitStack
 
 from mcp_client import MCPClient
 from core.claude import Claude
+from core.utils import configure_event_loop
 
 from core.cli_chat import CliChat
 from core.cli import CliApp
@@ -60,6 +61,5 @@ async def main():
 
 
 if __name__ == "__main__":
-    if sys.platform == "win32":
-        asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
+    configure_event_loop()
     asyncio.run(main())

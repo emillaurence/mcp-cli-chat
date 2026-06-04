@@ -1,4 +1,3 @@
-import sys
 import asyncio
 import json
 from pydantic import AnyUrl
@@ -6,6 +5,7 @@ from typing import Optional, Any
 from contextlib import AsyncExitStack
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
+from core.utils import configure_event_loop
 
 
 class MCPClient:
@@ -94,6 +94,5 @@ async def main():
 
 
 if __name__ == "__main__":
-    if sys.platform == "win32":
-        asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
+    configure_event_loop()
     asyncio.run(main())

@@ -9,29 +9,25 @@ from prompt_toolkit.document import Document
 from prompt_toolkit.buffer import Buffer
 
 from core.cli_chat import CliChat
+from core.utils import build_prompt_dict, parse_slash_command
 
 
 class CommandAutoSuggest(AutoSuggest):
     def __init__(self, prompts: List):
         self.prompts = prompts
-        self.prompt_dict = {prompt.name: prompt for prompt in prompts}
+        self.prompt_dict = build_prompt_dict(prompts)
 
     def get_suggestion(
         self, buffer: Buffer, document: Document
     ) -> Optional[Suggestion]:
-        text = document.text
-
-        if not text.startswith("/"):
+        parsed = parse_slash_command(document.text)
+        if parsed is None:
             return None
 
-        parts = text[1:].split()
-
-        if len(parts) == 1:
-            cmd = parts[0]
-
-            if cmd in self.prompt_dict:
-                prompt = self.prompt_dict[cmd]
-                return Suggestion(f" {prompt.arguments[0].name}")
+        cmd, args = parsed
+        if not args and cmd in self.prompt_dict:
+            prompt = self.prompt_dict[cmd]
+            return Suggestion(f" {prompt.arguments[0].name}")
 
         return None
 
@@ -44,7 +40,7 @@ class UnifiedCompleter(Completer):
 
     def update_prompts(self, prompts: List):
         self.prompts = prompts
-        self.prompt_dict = {prompt.name: prompt for prompt in prompts}
+        self.prompt_dict = build_prompt_dict(prompts)
 
     def update_resources(self, resources: List):
         self.resources = resources
@@ -67,11 +63,13 @@ class UnifiedCompleter(Completer):
                     )
             return
 
-        if text.startswith("/"):
-            parts = text[1:].split()
+        parsed = parse_slash_command(text)
+        if parsed is not None:
+            cmd, args = parsed
+            full_parts = [cmd] + args if cmd else []
 
-            if len(parts) <= 1 and not text.endswith(" "):
-                cmd_prefix = parts[0] if parts else ""
+            if len(full_parts) <= 1 and not text.endswith(" "):
+                cmd_prefix = cmd
 
                 for prompt in self.prompts:
                     if prompt.name.startswith(cmd_prefix):
@@ -83,9 +81,7 @@ class UnifiedCompleter(Completer):
                         )
                 return
 
-            if len(parts) == 1 and text.endswith(" "):
-                cmd = parts[0]
-
+            if len(full_parts) == 1 and text.endswith(" "):
                 if cmd in self.prompt_dict:
                     for id in self.resources:
                         yield Completion(
@@ -95,8 +91,8 @@ class UnifiedCompleter(Completer):
                         )
                 return
 
-            if len(parts) >= 2:
-                doc_prefix = parts[-1]
+            if len(full_parts) >= 2:
+                doc_prefix = args[-1]
 
                 for resource in self.resources:
                     if "id" in resource and resource["id"].lower().startswith(
@@ -145,13 +141,15 @@ class CliApp:
 
             buffer.insert_text(" ")
 
-            if text.startswith("/"):
-                parts = text[1:].split()
+            parsed = parse_slash_command(text)
+            if parsed is not None:
+                cmd, args = parsed
+                full_parts = [cmd] + args if cmd else []
 
-                if len(parts) == 1:
+                if len(full_parts) == 1:
                     buffer.start_completion(select_first=False)
-                elif len(parts) == 2:
-                    arg = parts[1]
+                elif len(full_parts) == 2:
+                    arg = args[0]
                     if (
                         "doc" in arg.lower()
                         or "file" in arg.lower()
