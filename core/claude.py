@@ -7,23 +7,20 @@ class Claude:
         self.client = Anthropic()
         self.model = model
 
-    def add_user_message(self, messages: list, message):
-        user_message = {
-            "role": "user",
+    def _add_message(self, messages: list, role: str, message):
+        entry = {
+            "role": role,
             "content": message.content
             if isinstance(message, Message)
             else message,
         }
-        messages.append(user_message)
+        messages.append(entry)
+
+    def add_user_message(self, messages: list, message):
+        self._add_message(messages, "user", message)
 
     def add_assistant_message(self, messages: list, message):
-        assistant_message = {
-            "role": "assistant",
-            "content": message.content
-            if isinstance(message, Message)
-            else message,
-        }
-        messages.append(assistant_message)
+        self._add_message(messages, "assistant", message)
 
     def text_from_message(self, message: Message):
         return "\n".join(

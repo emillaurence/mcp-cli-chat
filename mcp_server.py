@@ -14,6 +14,13 @@ docs = {
     "spec.txt": "These specifications define the technical requirements for the equipment.",
 }
 
+
+def get_doc_or_raise(doc_id: str) -> str:
+    """Return doc content or raise ValueError if not found."""
+    if doc_id not in docs:
+        raise ValueError(f"Doc with id {doc_id} not found")
+    return docs[doc_id]
+
 # TODO: Write a tool to read a doc
 @mcp.tool(
     name="read_doc_contents",
@@ -22,10 +29,7 @@ docs = {
 def read_document(
     doc_id: str = Field(description="Id of the document to read")
 ):
-    if doc_id not in docs:
-        raise ValueError(f"Doc with id {doc_id} not found")
-    
-    return docs[doc_id]
+    return get_doc_or_raise(doc_id)
 
 @mcp.tool(
     name="edit_document",
@@ -36,10 +40,8 @@ def edit_document(
     old_str: str = Field(description="The text to replace. Must match exactly, including whitespace."),
     new_str: str = Field(description="The new text to insert in place of the old text.")
 ):
-    if doc_id not in docs:
-        raise ValueError(f"Doc with id {doc_id} not found")
-    
-    docs[doc_id] = docs[doc_id].replace(old_str, new_str)
+    content = get_doc_or_raise(doc_id)
+    docs[doc_id] = content.replace(old_str, new_str)
 
 @mcp.resource(
     "docs://documents",
@@ -53,9 +55,7 @@ def list_docs() -> list[str]:
     mime_type="text/plain"
 )
 def fetch_doc(doc_id: str) -> str:
-    if doc_id not in docs:
-        raise ValueError(f"Doc with id {doc_id} not found")
-    return docs[doc_id]
+    return get_doc_or_raise(doc_id)
 
 @mcp.prompt(
     name="format",
