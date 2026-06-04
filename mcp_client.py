@@ -27,14 +27,21 @@ class MCPClient:
             args=self._args,
             env=self._env,
         )
-        stdio_transport = await self._exit_stack.enter_async_context(
-            stdio_client(server_params)
-        )
-        _stdio, _write = stdio_transport
-        self._session = await self._exit_stack.enter_async_context(
-            ClientSession(_stdio, _write)
-        )
-        await self._session.initialize()
+        try:
+            stdio_transport = await self._exit_stack.enter_async_context(
+                stdio_client(server_params)
+            )
+            _stdio, _write = stdio_transport
+            self._session = await self._exit_stack.enter_async_context(
+                ClientSession(_stdio, _write)
+            )
+            await self._session.initialize()
+        except Exception as e:
+            await self.cleanup()
+            raise ConnectionError(
+                f"Failed to connect to MCP server "
+                f"(command='{self._command}', args={self._args}): {e}"
+            ) from e
 
     def session(self) -> ClientSession:
         if self._session is None:
@@ -62,13 +69,22 @@ class MCPClient:
 
     async def read_resource(self, uri: str) -> Any:
         result = await self.session().read_resource(AnyUrl(uri))
+        if not result.contents:
+            raise ValueError(f"Resource at '{uri}' returned no content")
+
         resource = result.contents[0]
-        
+
         if isinstance(resource, types.TextResourceContents):
             if resource.mimeType == "application/json":
                 return json.loads(resource.text)
-        
-        return resource.text
+            return resource.text
+
+        if isinstance(resource, types.BlobResourceContents):
+            return resource.blob
+
+        raise TypeError(
+            f"Unsupported resource type from '{uri}': {type(resource).__name__}"
+        )
 
     async def cleanup(self):
         await self._exit_stack.aclose()
