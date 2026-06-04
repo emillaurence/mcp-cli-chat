@@ -36,17 +36,27 @@ async def main():
     )
 
     async with AsyncExitStack() as stack:
-        doc_client = await stack.enter_async_context(
-            MCPClient(command=command, args=args)
-        )
+        try:
+            doc_client = await stack.enter_async_context(
+                MCPClient(command=command, args=args)
+            )
+        except ConnectionError as e:
+            print(f"Error: Failed to start document server: {e}")
+            sys.exit(1)
+
         clients["doc_client"] = doc_client
 
         for i, server_script in enumerate(server_scripts):
             client_id = f"client_{i}_{server_script}"
-            client = await stack.enter_async_context(
-                MCPClient(command="uv", args=["run", server_script])
-            )
-            clients[client_id] = client
+            try:
+                client = await stack.enter_async_context(
+                    MCPClient(command="uv", args=["run", server_script])
+                )
+                clients[client_id] = client
+            except ConnectionError as e:
+                print(
+                    f"Warning: Failed to connect to server '{server_script}': {e}"
+                )
 
         chat = CliChat(
             doc_client=doc_client,

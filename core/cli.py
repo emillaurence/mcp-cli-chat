@@ -185,7 +185,8 @@ class CliApp:
             self.resources = await self.agent.list_docs_ids()
             self.completer.update_resources(self.resources)
         except Exception as e:
-            print(f"Error refreshing resources: {e}")
+            print(f"Warning: Failed to load resources: {e}")
+            print("Document mentions (@doc) will not be available.")
 
     async def refresh_prompts(self):
         try:
@@ -194,7 +195,8 @@ class CliApp:
             self.command_autosuggester = CommandAutoSuggest(self.prompts)
             self.session.auto_suggest = self.command_autosuggester
         except Exception as e:
-            print(f"Error refreshing prompts: {e}")
+            print(f"Warning: Failed to load prompts: {e}")
+            print("Slash commands (/command) will not be available.")
 
     async def run(self):
         while True:
@@ -208,3 +210,8 @@ class CliApp:
 
             except KeyboardInterrupt:
                 break
+            except EOFError:
+                break
+            except Exception as e:
+                print(f"\nError processing query: {e}")
+                print("You can continue chatting or press Ctrl+C to exit.\n")

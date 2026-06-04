@@ -1,7 +1,9 @@
+from anthropic import APIError
+from anthropic.types import MessageParam
+
 from core.claude import Claude
 from mcp_client import MCPClient
 from core.tools import ToolManager
-from anthropic.types import MessageParam
 
 
 class Chat:
@@ -21,11 +23,22 @@ class Chat:
 
         await self._process_query(query)
 
+        try:
+            tools = await ToolManager.get_all_tools(self.clients)
+        except Exception as e:
+            raise RuntimeError(f"Failed to retrieve available tools: {e}") from e
+
         while True:
-            response = self.claude_service.chat(
-                messages=self.messages,
-                tools=await ToolManager.get_all_tools(self.clients),
-            )
+            try:
+                response = self.claude_service.chat(
+                    messages=self.messages,
+                    tools=tools,
+                )
+            except APIError as e:
+                self.messages.pop()
+                raise RuntimeError(
+                    f"API request failed: {e.message}"
+                ) from e
 
             self.claude_service.add_assistant_message(self.messages, response)
 
